@@ -1,0 +1,13 @@
+fastapi==0.111.0
+uvicorn[standard]==0.29.0
+jinja2==3.1.4
+sqlalchemy==2.0.30
+requests==2.32.3
+beautifulsoup4==4.12.3
+lxml==5.2.2
+apscheduler==3.10.4
+python-dotenv==1.0.1
+itsdangerous==2.2.0
+passlib[bcrypt]==1.7.4
+cloudscraper==1.2.71
+js2py==0.74

@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inmobiliaria Tracker — Elda</title>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 text-gray-800">
+
+<!-- Header -->
+<header class="bg-blue-700 text-white shadow">
+  <div class="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between">
+    <h1 class="text-xl font-bold">🏠 Inmobiliaria Tracker — Elda</h1>
+    <div class="flex gap-3 items-center">
+      <a href="/logs" class="text-sm bg-blue-600 hover:bg-blue-500 px-3 py-1.5 rounded">Logs</a>
+      <a href="/config" class="text-sm bg-blue-600 hover:bg-blue-500 px-3 py-1.5 rounded">⚙ Config</a>
+      <button id="scrapeBtn"
+        onclick="triggerScrape()"
+        class="text-sm bg-green-500 hover:bg-green-400 px-3 py-1.5 rounded font-semibold">
+        ▶ Scraping manual
+      </button>
+      <a href="/logout" class="text-sm bg-red-500 hover:bg-red-400 px-3 py-1.5 rounded">Salir</a>
+    </div>
+  </div>
+</header>
+
+<!-- Stats bar -->
+<div class="bg-white border-b shadow-sm">
+  <div class="max-w-7xl mx-auto px-4 py-3 flex gap-8 text-sm">
+    <span>📦 <strong>{{ stats.total }}</strong> propiedades activas</span>
+    <span>🌐 <strong>{{ stats.sources }}</strong> fuentes</span>
+    {% if price_filter_info %}
+    <span class="text-amber-700">🔎 Filtro precio: <strong>{{ price_filter_info.min }} € – {{ price_filter_info.max }} €</strong></span>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Filters -->
+<div class="max-w-7xl mx-auto px-4 py-4">
+  <form method="get" class="bg-white rounded-lg shadow p-4 grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
+    <input name="q" value="{{ filters.q }}" placeholder="Buscar título / dirección…"
+      class="col-span-2 md:col-span-1 border rounded px-2 py-1.5">
+    <select name="city" class="border rounded px-2 py-1.5">
+      <option value="">Todas las ciudades</option>
+      {% for c in cities %}
+      <option value="{{ c }}" {% if filters.city == c %}selected{% endif %}>{{ c }}</option>
+      {% endfor %}
+    </select>
+    <select name="source" class="border rounded px-2 py-1.5">
+      <option value="">Todas las fuentes</option>
+      {% for s in sources %}
+      <option value="{{ s }}" {% if filters.source == s %}selected{% endif %}>{{ s }}</option>
+      {% endfor %}
+    </select>
+    <select name="sort" class="border rounded px-2 py-1.5">
+      <option value="newest"     {% if filters.sort == "newest"     %}selected{% endif %}>Más recientes</option>
+      <option value="updated"    {% if filters.sort == "updated"    %}selected{% endif %}>Última actualización</option>
+      <option value="price_asc"  {% if filters.sort == "price_asc"  %}selected{% endif %}>Precio: menor a mayor</option>
+      <option value="price_desc" {% if filters.sort == "price_desc" %}selected{% endif %}>Precio: mayor a menor</option>
+      <option value="oldest"     {% if filters.sort == "oldest"     %}selected{% endif %}>Más antiguos</option>
+    </select>
+    <input name="min_price" value="{{ filters.min_price }}" placeholder="Precio mín (€)"
+      type="number" class="border rounded px-2 py-1.5">
+    <input name="max_price" value="{{ filters.max_price }}" placeholder="Precio máx (€)"
+      type="number" class="border rounded px-2 py-1.5">
+    <input name="rooms" value="{{ filters.rooms }}" placeholder="Hab. mínimas"
+      type="number" min="1" class="border rounded px-2 py-1.5">
+    <button type="submit" class="col-span-2 md:col-span-4 bg-blue-600 text-white rounded py-1.5 hover:bg-blue-500">
+      Filtrar
+    </button>
+  </form>
+</div>
+
+<!-- Property grid -->
+<main class="max-w-7xl mx-auto px-4 pb-12">
+  {% if not properties %}
+  <p class="text-center text-gray-400 mt-16 text-lg">No hay propiedades. Pulsa "Scraping manual" para empezar.</p>
+  {% else %}
+  <p class="text-sm text-gray-500 mb-4">Mostrando {{ properties|length }} propiedades</p>
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+    {% for p in properties %}
+    <a href="/propiedad/{{ p.id }}" class="bg-white rounded-xl shadow hover:shadow-md transition overflow-hidden flex flex-col">
+      {% if p.image_url %}
+      <img src="{{ p.image_url }}" alt="{{ p.title }}" class="w-full h-44 object-cover">
+      {% else %}
+      <div class="w-full h-44 bg-gray-100 flex items-center justify-center text-4xl">🏠</div>
+      {% endif %}
+      <div class="p-3 flex flex-col flex-1">
+        <p class="text-xs text-gray-400 mb-0.5">{{ p.source }}</p>
+        <h2 class="font-semibold text-sm leading-snug mb-1 line-clamp-2">{{ p.title }}</h2>
+        {% if p.address %}
+        <p class="text-xs text-gray-500 mb-2">📍 {{ p.address }}</p>
+        {% endif %}
+        <div class="mt-auto flex items-center justify-between">
+          <span class="text-green-700 font-bold">{{ p.price | fmt_price }}</span>
+          <span class="text-xs text-gray-400">
+            {% if p.rooms %}🛏 {{ p.rooms }}{% endif %}
+            {% if p.bathrooms %} 🚿{{ p.bathrooms }}{% endif %}
+            {% if p.area_m2 %} 📐{{ p.area_m2|int }}m²{% endif %}
+          </span>
+        </div>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+  {% endif %}
+</main>
+
+<script>
+async function triggerScrape() {
+  const btn = document.getElementById('scrapeBtn');
+  btn.disabled = true;
+  btn.textContent = '⏳ Scraping…';
+  try {
+    const r = await fetch('/api/scrape', { method: 'POST' });
+    if (r.ok) {
+      btn.textContent = '✅ Iniciado';
+      setTimeout(() => location.reload(), 3000);
+    } else {
+      btn.textContent = '❌ Error';
+    }
+  } catch(e) {
+    btn.textContent = '❌ Error';
+  }
+  setTimeout(() => { btn.disabled = false; btn.textContent = '▶ Scraping manual'; }, 5000);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ prop.title }} — Tracker</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-gray-50 text-gray-800">
+
+<header class="bg-blue-700 text-white shadow">
+  <div class="max-w-4xl mx-auto px-4 py-4 flex items-center gap-4">
+    <a href="/" class="text-sm hover:underline">← Volver</a>
+    <h1 class="text-lg font-bold truncate">{{ prop.title }}</h1>
+  </div>
+</header>
+
+<main class="max-w-4xl mx-auto px-4 py-8">
+
+  <!-- Property card -->
+  <div class="bg-white rounded-xl shadow p-6 flex flex-col md:flex-row gap-6 mb-8">
+    {% if prop.image_url %}
+    <img src="{{ prop.image_url }}" alt="{{ prop.title }}"
+      class="w-full md:w-72 h-52 object-cover rounded-lg shrink-0">
+    {% else %}
+    <div class="w-full md:w-72 h-52 bg-gray-100 rounded-lg flex items-center justify-center text-5xl shrink-0">🏠</div>
+    {% endif %}
+
+    <div class="flex flex-col gap-2">
+      <p class="text-xs text-gray-400">{{ prop.source }}</p>
+      <h2 class="text-xl font-bold">{{ prop.title }}</h2>
+      {% if prop.address %}<p class="text-sm text-gray-500">📍 {{ prop.address }}</p>{% endif %}
+
+      <p class="text-3xl font-bold text-green-700 mt-1">{{ prop.price | fmt_price }}</p>
+
+      <div class="flex gap-4 text-sm text-gray-600 mt-2">
+        {% if prop.rooms %}<span>🛏 {{ prop.rooms }} hab.</span>{% endif %}
+        {% if prop.bathrooms %}<span>🚿 {{ prop.bathrooms }} baños</span>{% endif %}
+        {% if prop.area_m2 %}<span>📐 {{ prop.area_m2|int }} m²</span>{% endif %}
+        {% if prop.property_type %}<span>🏷 {{ prop.property_type }}</span>{% endif %}
+        {% if prop.operation_type %}<span>💼 {{ prop.operation_type }}</span>{% endif %}
+      </div>
+
+      {% if prop.description %}
+      <p class="text-sm text-gray-600 mt-2 leading-relaxed">{{ prop.description[:400] }}…</p>
+      {% endif %}
+
+      <a href="{{ prop.url }}" target="_blank"
+        class="mt-3 inline-block text-sm bg-blue-600 text-white px-4 py-1.5 rounded hover:bg-blue-500 w-max">
+        Ver en {{ prop.source }} ↗
+      </a>
+    </div>
+  </div>
+
+  <!-- Price history chart -->
+  {% if history %}
+  <div class="bg-white rounded-xl shadow p-6 mb-8">
+    <h3 class="font-semibold text-lg mb-4">📈 Historial de precios</h3>
+    <canvas id="priceChart" height="100"></canvas>
+  </div>
+
+  <!-- History table -->
+  <div class="bg-white rounded-xl shadow p-6">
+    <h3 class="font-semibold text-lg mb-4">📋 Tabla de cambios</h3>
+    <table class="w-full text-sm">
+      <thead><tr class="text-left border-b text-gray-500">
+        <th class="py-2">Fecha</th>
+        <th class="py-2">Precio</th>
+      </tr></thead>
+      <tbody>
+      {% for h in history|reverse %}
+      <tr class="border-b last:border-0">
+        <td class="py-2 text-gray-500">{{ h.recorded_at.strftime("%d/%m/%Y %H:%M") }}</td>
+        <td class="py-2 font-semibold">{{ h.price | fmt_price }}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="text-gray-400 text-center">Sin historial de precios aún.</p>
+  {% endif %}
+
+</main>
+
+<script>
+const labels = {{ chart_labels | tojson }};
+const data   = {{ chart_data | tojson }};
+
+if (labels.length > 0) {
+  new Chart(document.getElementById('priceChart'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        label: 'Precio (€)',
+        data,
+        borderColor: '#1d4ed8',
+        backgroundColor: 'rgba(29,78,216,0.08)',
+        tension: 0.3,
+        pointRadius: 4,
+        fill: true,
+      }]
+    },
+    options: {
+      scales: {
+        y: { ticks: { callback: v => v.toLocaleString('es-ES') + ' €' } }
+      },
+      plugins: { legend: { display: false } },
+    }
+  });
+}
+</script>
+</body>
+</html>
